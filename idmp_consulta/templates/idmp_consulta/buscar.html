@@ -1,0 +1,122 @@
+{% extends 'idmp_consulta/base.html' %}
+
+{% block title %}Búsqueda de Medicamentos - COFEPRIS IDMP{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="row">
+            <div class="col-md-8">
+                <h1>COFEPRIS - Sistema IDMP</h1>
+                <p>Identificación de Medicamentos Productos - Consulta de Registros Sanitarios</p>
+            </div>                    
+        </div>
+        <div class="panel panel-default">
+            <div class="panel-heading" style="background: linear-gradient(180deg, rgba(19,50,43,0.04), rgba(19,50,43,0)); border-radius: 16px 16px 0 0; border-bottom: 1px solid #E6E6E6; padding: 20px;">
+                <h2 class="panel-title">Consulta de Medicamentos</h2>
+            </div>
+            <div class="panel-body" style="padding: 30px;">
+                <form method="post" action="{% url 'buscar' %}" id="formBusqueda">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="termino">
+                                    Término de búsqueda general
+                                </label>
+                                <input type="text" class="form-control" id="termino" name="termino" 
+                                       placeholder="Nombre comercial, marca, código..." 
+                                       >
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="sustancia">
+                                    Principio Activo (Sustancia)
+                                </label>
+                                <input type="text" class="form-control" id="sustancia" name="sustancia" 
+                                       placeholder="Ej: Paracetamol, Ibuprofeno..." 
+                                       autocomplete="off">
+                                <div id="sustancias-suggestions" class="autocomplete-suggestions"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row" style="margin-top: 15px;">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="organizacion">
+                                    Laboratorio (Organización)
+                                </label>
+                                <input type="text" class="form-control" id="organizacion" name="organizacion" 
+                                       placeholder="Ej: Bayer, Pfizer, Sanofi..." 
+                                       autocomplete="off">
+                                <div id="organizaciones-suggestions" class="autocomplete-suggestions"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="registro">
+                                    Registro Sanitario COFEPRIS
+                                </label>
+                                <input type="text" class="form-control" id="registro" name="registro" 
+                                       placeholder="Ej: 156M2021_SSA" 
+                                       >
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row" style="margin-top: 25px;">
+                        <div class="col-md-12 text-center">
+                            <button type="submit" class="btn btn-primary active" >
+                                     Buscar Medicamentos
+                            </button>
+                            <button type="reset" class="btn btn-secondary" >
+                                Limpiar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Información de ayuda -->
+        <div class="row" style="margin-top: 20px;">
+            <div class="col-md-4">
+                <div class="well" style="background: white; border-radius: 14px; border: 1px solid #E6E6E6; box-shadow: 0 6px 18px rgba(0,0,0,0.05); padding: 20px;">
+                    <div style="width: 50px; height: 50px; background: rgba(19,50,43,0.06); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                        <span class="glyphicon glyphicon-list-alt" style="font-size: 24px; color: #13322B;"></span>
+                    </div>
+                    <h5>10 Medicamentos Esenciales</h5>
+                    <p>
+                        Paracetamol, Metformina, Losartán, Metamizol, Salbutamol, Insulina, Aspirina, Ibuprofeno, Omeprazol, Amoxicilina.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="well" style="background: white; border-radius: 14px; border: 1px solid #E6E6E6; box-shadow: 0 6px 18px rgba(0,0,0,0.05); padding: 20px;">
+                    <div style="width: 50px; height: 50px; background: rgba(188,149,92,0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                        <span class="glyphicon glyphicon-barcode" style="font-size: 24px; color: #BC955C;"></span>
+                    </div>
+                    <h5>Identificación IDMP</h5>
+                    <p>
+                        MPID, PhPID, SubID, OrgID - Identificadores únicos ISO para trazabilidad internacional.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="well" style="background: white; border-radius: 14px; border: 1px solid #E6E6E6; box-shadow: 0 6px 18px rgba(0,0,0,0.05); padding: 20px;">
+                    <div style="width: 50px; height: 50px; background: rgba(19,50,43,0.06); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                        <span class="glyphicon glyphicon-shield" style="font-size: 24px; color: #13322B;"></span>
+                    </div>
+                    <h5>Registros COFEPRIS</h5>
+                    <p>
+                        Consulte vigencia, estatus, titular y condiciones de venta autorizadas.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

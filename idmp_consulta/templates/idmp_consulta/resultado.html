@@ -1,0 +1,127 @@
+{% extends 'idmp_consulta/base.html' %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <!-- Breadcrumb -->
+         <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="#"><i class="icon icon-home"></i></a></li>
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Inicio</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Resultados de búsqueda</li>
+        </ol>
+        
+        
+        <!-- Panel de resultados -->
+        <div class="panel panel-default" style="border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: none;">
+            <div class="panel-heading" style="background: linear-gradient(180deg, rgba(19,50,43,0.04), rgba(19,50,43,0)); border-radius: 16px 16px 0 0; border-bottom: 1px solid #E6E6E6; padding: 20px;">
+                <div class="row">
+                    <div class="col-md-8">
+                        <h2>Resultados de la consulta</h2>
+                    </div>
+                    <div class="col-md-4 text-right">
+                        <span class="badge" style="background: #13322B; padding: 8px 12px; font-size: 14px; border-radius: 20px;">
+                            {{ total_resultados }} medicamento{{ total_resultados|pluralize:"s" }} encontrado{{ total_resultados|pluralize:"s" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            {% if filtros_aplicados %}
+            <div class="panel-body" style="padding: 15px 20px; background: #FFF7ED; border-bottom: 1px solid #E6E6E6;">
+                <p style="margin: 0; font-size: 14px; color: #555;">
+                    <strong>Filtros aplicados:</strong>
+                    {% if filtros_aplicados.termino %} Término: "{{ filtros_aplicados.termino }}" {% endif %}
+                    {% if filtros_aplicados.sustancia %} | Sustancia: "{{ filtros_aplicados.sustancia }}" {% endif %}
+                    {% if filtros_aplicados.organizacion %} | Laboratorio: "{{ filtros_aplicados.organizacion }}" {% endif %}
+                    {% if filtros_aplicados.registro %} | Registro: "{{ filtros_aplicados.registro }}" {% endif %}
+                </p>
+            </div>
+            {% endif %}
+            
+            <div class="panel-body" style="padding: 0;">
+                {% if resultados %}
+                    <div class="table-responsive">
+                        <table class="table table-hover" style="margin: 0;">
+                            <thead style="background: rgba(19,50,43,0.03);">
+                                <tr>
+                                    <th ><h5>Medicamento</h5></th>
+                                    <th ><h5>Principio Activo</h5></th>
+                                    <th ><h5>Concentración</h5></th>
+                                    <th ><h5>Laboratorio</h5></th>
+                                    <th ><h5>Registro COFEPRIS</h5></th>
+                                    <th ><h5>Estatus</h5></th>
+                                    <th ><h5>Acción</h5></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for med in resultados %}
+                                <tr style="border-top: 1px solid #E6E6E6;">
+                                    <td style="padding: 15px; vertical-align: middle;">
+                                        <strong style="color: #13322B; font-size: 16px;">{{ med.nombre_marca|default:"N/D" }}</strong>
+                                        <div><p>{{ med.nombre_completo|truncatechars:50 }}</p></div>
+                                        <div style="font-size: 12px; color: #000; margin-top: 2px; font-family: monospace;">{{ med.mpid }}</div>
+                                    </td>
+                                    <td style="padding: 15px; vertical-align: middle;">
+                                        <p>{{ med.principio_activo|default:"N/D" }}</p>
+                                        {% if med.unii %}
+                                        <div style="font-size: 12px; color: #000; margin-top: 2px; font-family: monospace;">UNII: {{ med.unii }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td style="padding: 15px; vertical-align: middle;">
+                                        <p>
+                                            {{ med.concentracion|default:"N/D" }}
+                                        </p>
+                                    </td>
+                                    <td style="padding: 15px; vertical-align: middle;">
+                                        <p><strong>{{ med.laboratorio|default:"N/D" }}</strong></p>
+                                        <div style="font-size: 12px; color: #000; margin-top: 2px;">
+                                            <span class="glyphicon glyphicon-globe" style="font-size: 12px;"></span> {{ med.pais_origen|default:"N/D" }}
+                                        </div>
+                                    </td>
+                                    <td style="padding: 15px; vertical-align: middle; font-family: monospace; font-size: 14px; color: #000;">
+                                        {{ med.registro_cofepris|default:"N/D" }}
+                                    </td>
+                                    <td style="padding: 15px; vertical-align: middle;">
+                                        {% if med.estatus_autorizacion == "Valid" or med.estatus_autorizacion == "Vigente" %}
+                                            <span class="label" style="background: #28a745; padding: 6px 10px; border-radius: 20px; font-size: 11px;">
+                                                <span class="glyphicon glyphicon-ok-circle"></span> {{ med.estatus_autorizacion|default:"Vigente" }}
+                                            </span>
+                                        {% else %}
+                                            <span class="label" style="background: #dc3545; padding: 6px 10px; border-radius: 20px; font-size: 11px;">
+                                                <span class="glyphicon glyphicon-remove-circle"></span> {{ med.estatus_autorizacion|default:"N/D" }}
+                                            </span>
+                                        {% endif %}
+                                        <div style="font-size: 12px; color: #000; margin-top: 4px;">{{ med.tipo_venta|default:"" }}</div>
+                                    </td>
+                                    <td style="padding: 15px; vertical-align: middle;">
+                                        <a href="{% url 'detalle_medicamento' med.mp_id %}" class="btn btn-sm" 
+                                           style="background: #13322B; color: white; border-radius: 10px; padding: 8px 15px; font-size: 14px;">
+                                            <span class="glyphicon glyphicon-eye-open"></span> Ver detalle
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center" style="padding: 60px 20px;">
+                        <div style="width: 80px; height: 80px; background: rgba(19,50,43,0.06); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                            <span class="glyphicon glyphicon-search" style="font-size: 32px; color: #13322B;"></span>
+                        </div>
+                        <h3 style="font-size: 16px; color: #13322B; margin-bottom: 10px;">No se encontraron resultados</h3>
+                        <p style="font-size: 13px; color: #7A7A7A; max-width: 400px; margin: 0 auto;">
+                            Intente con otros términos de búsqueda o verifique los filtros aplicados.
+                        </p>
+                        <a href="{% url 'home' %}" class="btn btn-default" style="margin-top: 20px; border-radius: 12px; padding: 10px 25px;">
+                            Nueva búsqueda
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+<div class="kv-item">
+    <div class="kv-label">
+        {% if icon %}
+            <span class="glyphicon glyphicon-{{ icon }} kv-icon"></span>
+        {% endif %}
+        {{ label }}
+    </div>
+    
+    {% if highlight %}
+        <div class="kv-value kv-highlight">{{ value|default:"N/D" }}</div>
+    {% elif mono %}
+        {% if danger %}
+            <div class="kv-value kv-mono kv-danger">{{ value|default:"N/D" }}</div>
+        {% else %}
+            <div class="kv-value kv-mono">{{ value|default:"N/D" }}</div>
+        {% endif %}
+    {% else %}
+        {% if danger %}
+            <div class="kv-value kv-danger">{{ value|default:"N/D" }}</div>
+        {% elif large %}
+            <div class="kv-value kv-large">{{ value|default:"N/D" }}</div>
+        {% else %}
+            <div class="kv-value">{{ value|default:"N/D" }}</div>
+        {% endif %}
+    {% endif %}
+</div>

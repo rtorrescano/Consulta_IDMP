@@ -1,0 +1,192 @@
+/* Extensiones al tema gob.mx para IDMP */
+
+/* Autocomplete personalizado */
+.autocomplete-suggestions {
+    position: absolute;
+    background: white;
+    border: 1px solid #E6E6E6;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    width: 100%;
+    display: none;
+}
+
+.autocomplete-suggestion {
+    padding: 10px 15px;
+    cursor: pointer;
+    font-size: 13px;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+.autocomplete-suggestion:hover,
+.autocomplete-suggestion.active {
+    background: rgba(19,50,43,0.04);
+    color: #13322B;
+}
+
+.autocomplete-suggestion strong {
+    color: #13322B;
+    font-weight: 600;
+}
+
+/* Badges y etiquetas personalizadas */
+.badge-idmp {
+    background: rgba(19,50,43,0.06);
+    color: #13322B;
+    border: 1px solid rgba(19,50,43,0.15);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: monospace;
+    font-weight: 600;
+}
+
+.badge-golden {
+    background: rgba(188,149,92,0.15);
+    color: #13322B;
+    border: 1px solid rgba(188,149,92,0.3);
+}
+
+/* Tarjetas de entidad */
+.entity-card {
+    border-radius: 16px;
+    border: 1px solid #E6E6E6;
+    background: white;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.05);
+    overflow: hidden;
+}
+
+.entity-card-header {
+    background: linear-gradient(180deg, rgba(19,50,43,0.04), rgba(19,50,43,0));
+    padding: 15px 20px;
+    border-bottom: 1px solid #E6E6E6;
+}
+
+.entity-card-title {
+    font-size: 14px;
+    color: #13322B;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.entity-card-body {
+    padding: 20px;
+}
+
+/* Key-Value pairs */
+.kv-pair {
+    margin-bottom: 15px;
+}
+
+.kv-key {
+    font-size: 11px;
+    color: #7A7A7A;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+}
+
+.kv-value {
+    font-size: 13px;
+    color: #2B2B2B;
+    line-height: 1.4;
+}
+
+.kv-value.mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: rgba(19,50,43,0.04);
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: inline-block;
+}
+
+/* Tablas IDMP */
+.table-idmp {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+
+.table-idmp th {
+    background: rgba(19,50,43,0.03);
+    color: #555;
+    font-weight: 700;
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 2px solid #E6E6E6;
+}
+
+.table-idmp td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #E6E6E6;
+    vertical-align: top;
+}
+
+.table-idmp tr:hover td {
+    background: rgba(19,50,43,0.02);
+}
+
+/* Estados de autorización */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.status-active {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.status-inactive {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .subheader h1 {
+        font-size: 18px !important;
+    }
+    
+    .entity-card {
+        margin-bottom: 15px;
+    }
+    
+    .autocomplete-suggestions {
+        max-height: 150px;
+    }
+}
+
+/* Print styles */
+@media print {
+    .navbar,
+    .subheader,
+    footer,
+    .btn {
+        display: none !important;
+    }
+    
+    .panel {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+    }
+    
+    main {
+        padding: 0 !important;
+    }
+}

@@ -1,0 +1,1200 @@
+{% extends 'idmp_consulta/base.html' %}
+{% load idmp_extras %}
+
+{% load custom_filters %}
+{{ valor|intcomma }}
+
+{% block title %}{{ medicamento.nombre_marca|default:"Detalle Medicamento" }} - COFEPRIS IDMP{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Sistema de diseño IDMP 2.0 */
+    :root {
+        --idmp-primary: #13322B;
+        --idmp-secondary: #BC955C;
+        --idmp-accent: #285C4D;
+        --idmp-bg: #F8F9FA;
+        --idmp-card: #FFFFFF;
+        --idmp-text: #2B2B2B;
+        --idmp-muted: #7A7A7A;
+        --idmp-border: #E6E6E6;
+        --idmp-success: #28A745;
+        --idmp-warning: #FFC107;
+        --idmp-danger: #DC3545;
+        --idmp-info: #17A2B8;
+    }
+    
+    .idmp-card {
+        background: var(--idmp-card);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(19, 50, 43, 0.08);
+        border: 1px solid var(--idmp-border);
+        margin-bottom: 24px;
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .idmp-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(19, 50, 43, 0.12);
+    }
+    
+    .idmp-card-header {
+        background: linear-gradient(180deg, rgba(19, 50, 43, 0.04), transparent);
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--idmp-border);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .idmp-card-header-gold {
+        background: linear-gradient(135deg, rgba(188, 149, 92, 0.1), rgba(188, 149, 92, 0.02));
+        border-left: 4px solid var(--idmp-secondary);
+    }
+    
+    .idmp-card-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--idmp-primary);
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .idmp-card-body {
+        padding: 24px;
+    }
+    
+    .idmp-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid transparent;
+    }
+    
+    .idmp-badge-primary {
+        background: rgba(19, 50, 43, 0.1);
+        color: var(--idmp-primary);
+        border-color: rgba(19, 50, 43, 0.2);
+    }
+    
+    .idmp-badge-gold {
+        background: rgba(188, 149, 92, 0.15);
+        color: #8B6914;
+        border-color: rgba(188, 149, 92, 0.3);
+    }
+    
+    .idmp-badge-success {
+        background: rgba(40, 167, 69, 0.1);
+        color: var(--idmp-success);
+        border-color: rgba(40, 167, 69, 0.2);
+    }
+    
+    .idmp-badge-info {
+        background: rgba(23, 162, 184, 0.1);
+        color: var(--idmp-info);
+        border-color: rgba(23, 162, 184, 0.2);
+    }
+    
+    /* ATC Classification Tree */
+    .atc-tree {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .atc-level {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        transition: all 0.2s ease;
+    }
+    
+    .atc-level-1 { background: rgba(19, 50, 43, 0.06); font-weight: 600; }
+    .atc-level-2 { background: rgba(19, 50, 43, 0.04); padding-left: 28px; }
+    .atc-level-3 { background: rgba(19, 50, 43, 0.03); padding-left: 42px; font-size: 12px; }
+    .atc-level-4 { background: rgba(19, 50, 43, 0.02); padding-left: 56px; font-size: 12px; }
+    .atc-level-5 { background: rgba(188, 149, 92, 0.08); padding-left: 70px; border-left: 3px solid var(--idmp-secondary); }
+    
+    .atc-code {
+        font-family: 'SF Mono', Monaco, monospace;
+        font-size: 11px;
+        padding: 2px 8px;
+        background: rgba(255,255,255,0.8);
+        border-radius: 4px;
+        color: var(--idmp-primary);
+        font-weight: 600;
+        min-width: 60px;
+        text-align: center;
+    }
+    
+    /* Ingredient Cards */
+    .ingredient-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 16px;
+        border-radius: 12px;
+        border: 1px solid var(--idmp-border);
+        margin-bottom: 12px;
+        transition: all 0.2s ease;
+    }
+    
+    .ingredient-card:hover {
+        border-color: var(--idmp-secondary);
+        box-shadow: 0 4px 12px rgba(188, 149, 92, 0.1);
+    }
+    
+    .ingredient-card.active {
+        background: linear-gradient(135deg, rgba(19, 50, 43, 0.03), rgba(19, 50, 43, 0.01));
+        border-left: 4px solid var(--idmp-primary);
+    }
+    
+    .ingredient-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+    
+    .ingredient-icon.active {
+        background: var(--idmp-primary);
+        color: white;
+    }
+    
+    .ingredient-icon.excipient {
+        background: rgba(122, 122, 122, 0.1);
+        color: var(--idmp-muted);
+    }
+    
+    /* Document Cards */
+    .doc-card {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 20px;
+        border-radius: 12px;
+        border: 1px solid var(--idmp-border);
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.2s ease;
+        margin-bottom: 12px;
+    }
+    
+    .doc-card:hover {
+        border-color: var(--idmp-secondary);
+        background: rgba(188, 149, 92, 0.03);
+        text-decoration: none;
+    }
+    
+    .doc-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--idmp-primary), var(--idmp-accent));
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+    
+    /* Packaging Visual */
+    .package-visual {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    
+    .package-box {
+        width: 120px;
+        height: 80px;
+        background: white;
+        border-radius: 8px;
+        margin: 0 auto 16px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        position: relative;
+    }
+    
+    .package-box::after {
+        content: '';
+        position: absolute;
+        bottom: -8px;
+        left: 10%;
+        width: 80%;
+        height: 8px;
+        background: rgba(0,0,0,0.1);
+        border-radius: 50%;
+        filter: blur(4px);
+    }
+    
+    /* Timeline for changes */
+    .change-timeline {
+        position: relative;
+        padding-left: 24px;
+    }
+    
+    .change-timeline::before {
+        content: '';
+        position: absolute;
+        left: 8px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(180deg, var(--idmp-secondary), var(--idmp-primary));
+        border-radius: 2px;
+    }
+    
+    .change-item {
+        position: relative;
+        padding-bottom: 20px;
+    }
+    
+    .change-item::before {
+        content: '';
+        position: absolute;
+        left: -20px;
+        top: 4px;
+        width: 12px;
+        height: 12px;
+        background: var(--idmp-card);
+        border: 3px solid var(--idmp-secondary);
+        border-radius: 50%;
+    }
+    
+    /* Status indicators */
+    .status-pulse {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 8px;
+        animation: pulse 2s infinite;
+    }
+    
+    .status-pulse.active {
+        background: var(--idmp-success);
+        box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7);
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }
+        70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+    }
+    
+    /* Temperature indicator */
+    .temp-indicator {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px;
+        background: linear-gradient(135deg, rgba(23, 162, 184, 0.1), rgba(23, 162, 184, 0.02));
+        border-radius: 12px;
+        border: 1px solid rgba(23, 162, 184, 0.2);
+    }
+    
+    .temp-icon {
+        font-size: 28px;
+    }
+    
+    /* Grid improvements */
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+    }
+    
+    .info-item {
+        padding: 12px;
+        background: rgba(19, 50, 43, 0.02);
+        border-radius: 10px;
+    }
+    
+    .info-label {
+        font-size: 11px;
+        color: var(--idmp-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
+    }
+    
+    .info-value {
+        font-size: 14px;
+        color: var(--idmp-text);
+        font-weight: 500;
+    }
+    
+    .info-value.mono {
+        font-family: 'SF Mono', Monaco, monospace;
+        font-size: 13px;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .idmp-card { margin-bottom: 16px; }
+        .atc-level-5 { padding-left: 28px; }
+        .info-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <!-- Breadcrumb mejorado -->
+        <nav aria-label="breadcrumb" style="margin-bottom: 24px;">
+            <ol class="breadcrumb" style="background: transparent; padding: 0; font-size: 13px;">
+                <li class="breadcrumb-item">
+                    <a href="{% url 'home' %}" style="color: var(--idmp-muted); text-decoration: none;">
+                        <i class="glyphicon glyphicon-home"></i> Inicio
+                    </a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{% url 'buscar' %}" style="color: var(--idmp-muted); text-decoration: none;">Búsqueda</a>
+                </li>
+                <li class="breadcrumb-item active" style="color: var(--idmp-primary); font-weight: 500;">
+                    {{ medicamento.nombre_marca|default:"Detalle" }}
+                </li>
+            </ol>
+        </nav>
+
+        {% now "Y-m-d" as hoy %}
+
+        <!-- Header Premium -->
+        <div class="idmp-card" style="background: linear-gradient(135deg, var(--idmp-primary) 0%, #0a1f1a 100%); color: white; border: none;">
+            <div class="idmp-card-body" style="padding: 32px;">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <!-- Badges de clasificación -->
+                        <div style="display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;">
+                            <span class="idmp-badge" style="background: rgba(255,255,255,0.15); color: white; border-color: rgba(255,255,255,0.25);">
+                                <i class="glyphicon glyphicon-certificate"></i> IDMP v{{ medicamento.version_registro|default:"1.0" }}
+                            </span>
+                            
+                            {% if medicamento.codigo_tipo_venta %}
+                            <span class="idmp-badge idmp-badge-gold">
+                                {{ medicamento.codigo_tipo_venta }}
+                            </span>
+                            {% endif %}
+                            
+                            {% if medicamento.tipo_medicamento %}
+                                {% for tipo in medicamento.tipo_medicamento|slice:":2" %}
+                                <span class="idmp-badge" style="background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.9);">
+                                    {{ tipo.descripcion|truncatechars:25 }}
+                                </span>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        
+                        <h1 style="margin: 0 0 12px 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">
+                            {{ medicamento.nombre_marca|default:"Medicamento" }}
+                        </h1>
+                        <p style="margin: 0; color: rgba(255,255,255,0.85); font-size: 16px; line-height: 1.6;">
+                            {{ medicamento.nombre_completo|default:"" }}
+                        </p>
+                        
+                        <!-- Clasificación ATC resumida -->
+                        {% if medicamento.clasificacion_atc %}
+                            {% with atc_last=medicamento.clasificacion_atc|last %}
+                            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.15);">
+                                <span style="font-size: 12px; color: rgba(255,255,255,0.7);">ATC:</span>
+                                <span style="font-family: monospace; font-size: 13px; color: white; margin-left: 8px;">{{ atc_last.codigo }}</span>
+                                <span style="color: rgba(255,255,255,0.8); margin-left: 8px;">{{ atc_last.etiqueta }}</span>
+                            </div>
+                            {% endwith %}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div style="background: rgba(255,255,255,0.1); border-radius: 16px; padding: 24px; border: 1px solid rgba(255,255,255,0.15);">
+                            <div style="font-size: 11px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+                                Registro COFEPRIS
+                            </div>
+                            <div style="font-size: 20px; font-weight: 700; color: white; font-family: monospace; letter-spacing: 0.5px; margin-bottom: 12px;">
+                                {{ medicamento.registro_cofepris|default:"N/D" }}
+                            </div>
+                            
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <span class="label label-{{ medicamento.estatus_autorizacion|status_class }}" style="padding: 6px 12px; border-radius: 20px; font-size: 11px;">
+                                    <span class="glyphicon glyphicon-{{ medicamento.estatus_autorizacion|status_icon }}"></span>
+                                    {{ medicamento.estatus_autorizacion|default:"N/D" }}
+                                </span>
+                                {% if medicamento.es_final %}
+                                <span class="idmp-badge" style="background: rgba(40, 167, 69, 0.3); color: #90EE90;">Final</span>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Fechas de vigencia -->
+                            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.15); font-size: 12px;">
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                    <span style="color: rgba(255,255,255,0.7);">Inicio:</span>
+                                    <span style="color: white;">{{ medicamento.fecha_inicio_vigencia|date:"d/m/Y"|default:"N/D" }}</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: rgba(255,255,255,0.7);">Vencimiento:</span>
+                                    <span style="color: {% if medicamento.fecha_fin_vigencia|date:'Y-m-d' < hoy %}#ff6b6b{% else %}white{% endif %};">
+                                        {{ medicamento.fecha_fin_vigencia|date:"d/m/Y"|default:"Indefinida" }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid Principal: 3 Columnas -->
+        <div class="row">
+            <!-- COLUMNA IZQUIERDA: Sustancia y Composición -->
+            <div class="col-lg-4 col-md-6">
+                
+                <!-- Sustancia Principal (ISO 11238) -->
+                <div class="idmp-card">
+                    <div class="idmp-card-header idmp-card-header-gold">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">⚗️</span>
+                        <h3 class="idmp-card-title">Sustancia Activa (ISO 11238)</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        {% if medicamento.composicion_completa %}
+                            {% with activo=medicamento.composicion_completa|get_active_ingredient %}
+                            <div style="text-align: center; margin-bottom: 20px;">
+                                <div style="width: 64px; height: 64px; background: linear-gradient(135deg, var(--idmp-primary), var(--idmp-accent)); border-radius: 16px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 28px;">
+                                    ⚗️
+                                </div>
+                                <h4 style="margin: 0 0 8px 0; color: var(--idmp-primary); font-size: 18px; font-weight: 600;">
+                                    {{ activo.sustancia|default:"N/D" }}
+                                </h4>
+                                {% if activo.nombre_inn %}
+                                <p style="margin: 0; font-size: 13px; color: var(--idmp-muted); font-style: italic;">
+                                    INN: {{ activo.nombre_inn }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Identificadores -->
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px;">
+                                {% if activo.unii %}
+                                <div class="info-item" style="text-align: center;">
+                                    <div class="info-label">UNII</div>
+                                    <div class="info-value mono" style="font-size: 11px;">{{ activo.unii }}</div>
+                                </div>
+                                {% endif %}
+                                {% if activo.cas_number %}
+                                <div class="info-item" style="text-align: center;">
+                                    <div class="info-label">CAS</div>
+                                    <div class="info-value mono" style="font-size: 11px;">{{ activo.cas_number }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            {% if activo.clasificacion_sustancia %}
+                            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--idmp-border);">
+                                <span class="idmp-badge idmp-badge-info">
+                                    {{ activo.clasificacion_sustancia }}
+                                </span>
+                            </div>
+                            {% endif %}
+                            {% endwith %}
+                        {% else %}
+                            <div style="text-align: center; color: var(--idmp-muted); padding: 20px;">
+                                No hay información de sustancia disponible
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Composición Completa -->
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">🧪</span>
+                        <h3 class="idmp-card-title">
+                            Composición Completa 
+                            <span style="color: var(--idmp-muted); font-weight: 400;">
+                                ({{ medicamento.composicion_completa|length }} ingredientes)
+                            </span>
+                        </h3>
+                    </div>
+                    <div class="idmp-card-body" style="padding: 16px;">
+                        {% for ing in medicamento.composicion_completa|slice:":5" %}
+                        <div class="ingredient-card {% if ing.tipo == 'PRINCIPIO ACTIVO' or ing.es_activo %}active{% endif %}">
+                            <div class="ingredient-icon {% if ing.tipo == 'PRINCIPIO ACTIVO' or ing.es_activo %}active{% else %}excipient{% endif %}">
+                                {% if ing.tipo == 'PRINCIPIO ACTIVO' or ing.es_activo %}★{% else %}○{% endif %}
+                            </div>
+                            <div style="flex: 1;">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px;">
+                                    <span style="font-weight: 600; color: var(--idmp-text); font-size: 14px;">
+                                        {{ ing.sustancia }}
+                                    </span>
+                                    <span class="idmp-badge {% if ing.tipo == 'PRINCIPIO ACTIVO' or ing.es_activo %}idmp-badge-primary{% else %}idmp-badge-info{% endif %}" style="font-size: 10px; padding: 3px 8px;">
+                                        {{ ing.tipo|default:"EXCIPIENTE" }}
+                                    </span>
+                                </div>
+                                
+                                {% if ing.rol %}
+                                <div style="font-size: 12px; color: var(--idmp-muted); margin-bottom: 6px;">
+                                    {{ ing.rol }}
+                                </div>
+                                {% endif %}
+                                
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                    {% if ing.concentracion and ing.concentracion != "No especificado" %}
+                                    <span style="font-family: monospace; font-size: 13px; color: var(--idmp-primary); font-weight: 600; background: rgba(19,50,43,0.06); padding: 4px 10px; border-radius: 6px;">
+                                        {{ ing.concentracion }}
+                                    </span>
+                                    {% endif %}
+                                    
+                                    {% if ing.unii %}
+                                    <span style="font-size: 10px; color: var(--idmp-muted); font-family: monospace;">
+                                        {{ ing.unii }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div style="text-align: center; color: var(--idmp-muted); padding: 20px;">
+                            No hay información de composición disponible
+                        </div>
+                        {% endfor %}
+                        
+                        {% if medicamento.composicion_completa|length > 5 %}
+                        <div style="text-align: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--idmp-border);">
+                            <button class="btn btn-sm btn-default" onclick="toggleIngredients()" style="border-radius: 20px; font-size: 12px;">
+                                <span class="glyphicon glyphicon-chevron-down"></span>
+                                Ver {{ medicamento.composicion_completa|length|add:"-5" }} ingredientes más
+                            </button>
+                        </div>
+                        <div id="more-ingredients" style="display: none; margin-top: 12px;">
+                            {% for ing in medicamento.composicion_completa|slice:"5:" %}
+                            <!-- Repetir estructura de ingredient-card -->
+                            <div class="ingredient-card {% if ing.tipo == 'PRINCIPIO ACTIVO' or ing.es_activo %}active{% endif %}">
+                                <div class="ingredient-icon {% if ing.tipo == 'PRINCIPIO ACTIVO' or ing.es_activo %}active{% else %}excipient{% endif %}">
+                                    {% if ing.tipo == 'PRINCIPIO ACTIVO' or ing.es_activo %}★{% else %}○{% endif %}
+                                </div>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600; color: var(--idmp-text); font-size: 14px; margin-bottom: 4px;">
+                                        {{ ing.sustancia }}
+                                    </div>
+                                    {% if ing.concentracion and ing.concentracion != "No especificado" %}
+                                    <span style="font-family: monospace; font-size: 13px; color: var(--idmp-primary);">
+                                        {{ ing.concentracion }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Vida Útil y Almacenamiento (NUEVO) -->
+                {% if medicamento.vida_util %}
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">🌡️</span>
+                        <h3 class="idmp-card-title">Vida Útil y Almacenamiento</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        <div class="temp-indicator" style="margin-bottom: 16px;">
+                            <span class="temp-icon">🌡️</span>
+                            <div>
+                                <div style="font-size: 12px; color: var(--idmp-muted);">Temperatura de conservación</div>
+                                <div style="font-size: 18px; font-weight: 700; color: var(--idmp-primary);">
+                                    {{ medicamento.vida_util.temp_min_celsius|default:"?" }} - {{ medicamento.vida_util.temp_max_celsius|default:"?" }} °C
+                                </div>
+                                {% if medicamento.vida_util.descripcion_almacenamiento %}
+                                <div style="font-size: 12px; color: var(--idmp-muted); margin-top: 4px;">
+                                    {{ medicamento.vida_util.descripcion_almacenamiento }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Vida útil</div>
+                                <div class="info-value">
+                                    {{ medicamento.vida_util.valor_vida_util|default:"N/D" }} 
+                                    {{ medicamento.vida_util.unidad_vida_util|default:"" }}
+                                </div>
+                            </div>
+                            {% if medicamento.vida_util.tipo_almacenamiento %}
+                            <div class="info-item">
+                                <div class="info-label">Tipo de almacenamiento</div>
+                                <div class="info-value">{{ medicamento.vida_util.tipo_almacenamiento }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- COLUMNA CENTRAL: Producto Farmacéutico y Autorización -->
+            <div class="col-lg-5 col-md-6">
+                
+                <!-- Producto Farmacéutico (ISO 11616) -->
+                <div class="idmp-card">
+                    <div class="idmp-card-header idmp-card-header-gold">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">💊</span>
+                        <h3 class="idmp-card-title">Producto Farmacéutico (ISO 11616)</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        <!-- Visual de forma farmacéutica -->
+                        <div class="package-visual">
+                            <div class="package-box">
+                                {% if "inyectable" in medicamento.forma_farmaceutica|lower %}💉
+                                {% elif "capsula" in medicamento.forma_farmaceutica|lower or "cápsula" in medicamento.forma_farmaceutica|lower %}💊
+                                {% elif "comprimido" in medicamento.forma_farmaceutica|lower or "tableta" in medicamento.forma_farmaceutica|lower %}🔷
+                                {% elif "inhalador" in medicamento.forma_farmaceutica|lower %}🫁
+                                {% elif "jarabe" in medicamento.forma_farmaceutica|lower or "suspension" in medicamento.forma_farmaceutica|lower %}🧪
+                                {% else %}💊{% endif %}
+                            </div>
+                            <h4 style="margin: 0 0 8px 0; color: var(--idmp-primary);">
+                                {{ medicamento.forma_farmaceutica|default:"Forma no especificada" }}
+                            </h4>
+                            {% if medicamento.producto_farmaceutico_detalle.unidad_presentacion %}
+                            <p style="margin: 0; color: var(--idmp-muted); font-size: 13px;">
+                                Presentación: {{ medicamento.producto_farmaceutico_detalle.unidad_presentacion }}
+                            </p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Grid de información -->
+                        <div class="info-grid" style="margin-bottom: 20px;">
+                            <div class="info-item">
+                                <div class="info-label">Código PhPID</div>
+                                <div class="info-value mono">{{ medicamento.codigo_producto_farmaceutico|default:"N/D" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Concentración</div>
+                                <div class="info-value">{{ medicamento.concentracion|default:"N/D" }}</div>
+                            </div>
+                            {% if medicamento.fuerza_numerador %}
+                            <div class="info-item" style="grid-column: 1 / -1; background: rgba(188, 149, 92, 0.08); border: 1px solid rgba(188, 149, 92, 0.2);">
+                                <div class="info-label">Fuerza (ISO 11616)</div>
+                                <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                                    <span style="font-size: 20px; font-weight: 700; color: var(--idmp-primary);">{{ medicamento.fuerza_numerador }}</span>
+                                    <span style="color: var(--idmp-muted);">{{ medicamento.unidad_numerador }}</span>
+                                    <span style="color: var(--idmp-secondary); font-size: 18px;">/</span>
+                                    <span style="color: var(--idmp-muted);">{{ medicamento.fuerza_denominador|default:"1" }} {{ medicamento.unidad_denominador|default:"unidad" }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Vías de administración -->
+                        {% if medicamento.producto_farmaceutico_detalle.rutas_administracion %}
+                        <div style="margin-top: 20px;">
+                            <div class="info-label" style="margin-bottom: 10px;">Vías de Administración</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                {% for ruta in medicamento.producto_farmaceutico_detalle.rutas_administracion %}
+                                <span class="idmp-badge idmp-badge-primary">
+                                    <span class="glyphicon glyphicon-arrow-right" style="font-size: 10px;"></span>
+                                    {{ ruta.descripcion_ruta|default:ruta.codigo_ruta }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Clasificación ATC (NUEVO - IMPORTANTE) -->
+                {% if medicamento.clasificacion_atc %}
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">🏷️</span>
+                        <h3 class="idmp-card-title">Clasificación ATC</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        <div class="atc-tree">
+                            {% for atc in medicamento.clasificacion_atc %}
+                            <div class="atc-level atc-level-{{ atc.nivel|default:'1'|slice:'-1:' }}">
+                                <span class="atc-code">{{ atc.codigo }}</span>
+                                <span style="color: var(--idmp-text);">{{ atc.etiqueta }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        {% if medicamento.tipo_medicamento %}
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--idmp-border);">
+                            <div class="info-label" style="margin-bottom: 10px;">Otras Clasificaciones</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                {% for tipo in medicamento.tipo_medicamento %}
+                                    {% if tipo.sistema != 'ATC' %}
+                                    <span class="idmp-badge idmp-badge-info" style="font-size: 11px;">
+                                        {{ tipo.sistema }}: {{ tipo.codigo }}
+                                    </span>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Indicaciones Terapéuticas Codificadas (MEJORADO) -->
+                {% if medicamento.indicaciones_codificadas %}
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">🎯</span>
+                        <h3 class="idmp-card-title">Indicaciones Terapéuticas</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        {% for ind in medicamento.indicaciones_codificadas|slice:":3" %}
+                        <div style="padding: 16px; background: rgba(19, 50, 43, 0.02); border-radius: 12px; margin-bottom: 12px; border-left: 4px solid var(--idmp-secondary);">
+                            <div style="font-weight: 600; color: var(--idmp-text); margin-bottom: 8px; font-size: 14px;">
+                                {{ ind.indicacion_texto }}
+                            </div>
+                            
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                                {% if ind.codigo_icd10 %}
+                                <span class="idmp-badge" style="background: rgba(220, 53, 69, 0.1); color: #dc3545; border-color: rgba(220, 53, 69, 0.2); font-size: 10px;">
+                                    ICD-10: {{ ind.codigo_icd10 }}
+                                </span>
+                                {% endif %}
+                                {% if ind.codigo_snomed %}
+                                <span class="idmp-badge" style="background: rgba(23, 162, 184, 0.1); color: #17a2b8; border-color: rgba(23, 162, 184, 0.2); font-size: 10px;">
+                                    SNOMED: {{ ind.codigo_snomed|truncatechars:15 }}
+                                </span>
+                                {% endif %}
+                                {% if ind.codigo_indicacion %}
+                                <span class="idmp-badge idmp-badge-info" style="font-size: 10px;">
+                                    {{ ind.codigo_indicacion }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            
+                            {% if ind.efecto_previsto %}
+                            <div style="font-size: 12px; color: var(--idmp-muted); margin-top: 8px;">
+                                <span class="glyphicon glyphicon-bullhorn" style="margin-right: 4px;"></span>
+                                {{ ind.efecto_previsto }}
+                            </div>
+                            {% endif %}
+                            
+                            {% if ind.edad_min or ind.edad_max %}
+                            <div style="font-size: 11px; color: var(--idmp-muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--idmp-border);">
+                                <span class="glyphicon glyphicon-user"></span> 
+                                Edad: {{ ind.edad_min|default:"0" }} - {{ ind.edad_max|default:"+" }} años
+                                {% if ind.genero and ind.genero != 'BOTH' %}
+                                • {{ ind.genero|gender_display }}
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        
+                        {% if medicamento.indicaciones_codificadas|length > 3 %}
+                        <div style="text-align: center;">
+                            <span style="font-size: 12px; color: var(--idmp-muted);">
+                                +{{ medicamento.indicaciones_codificadas|length|add:"-3" }} indicaciones más
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Autorización de Marketing -->
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">📋</span>
+                        <h3 class="idmp-card-title">Autorización de Marketing</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        <div style="background: rgba(19, 50, 43, 0.04); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 2px solid rgba(19, 50, 43, 0.1);">
+                            <div style="font-size: 11px; color: var(--idmp-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+                                Número de Registro Sanitario
+                            </div>
+                            <div style="font-size: 22px; font-weight: 700; color: var(--idmp-primary); font-family: monospace; letter-spacing: 1px;">
+                                {{ medicamento.registro_cofepris|default:"N/D" }}
+                            </div>
+                        </div>
+
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Estado</div>
+                                <div class="info-value">
+                                    <span class="status-pulse {% if medicamento.codigo_estatus_autorizacion == 'VIGENTE' %}active{% endif %}"></span>
+                                    {{ medicamento.estatus_autorizacion|default:"N/D" }}
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Jurisdicción</div>
+                                <div class="info-value">{{ medicamento.jurisdiccion|default:"COFEPRIS" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Fecha Autorización</div>
+                                <div class="info-value">{{ medicamento.fecha_inicio_vigencia|date:"d/m/Y"|default:"N/D" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Vigencia</div>
+                                <div class="info-value" style="color: {% if medicamento.fecha_fin_vigencia|date:'Y-m-d' < hoy %}var(--idmp-danger){% else %}var(--idmp-success){% endif %};">
+                                    {{ medicamento.fecha_fin_vigencia|date:"d/m/Y"|default:"Indefinida" }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Condición de venta -->
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--idmp-border);">
+                            <div class="info-label" style="margin-bottom: 10px;">Condición de Venta</div>
+                            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                                <span class="idmp-badge idmp-badge-gold" style="font-size: 13px; padding: 8px 16px;">
+                                    {{ medicamento.tipo_venta|default:"No especificada" }}
+                                </span>
+                                {% if medicamento.requiere_receta %}
+                                <span style="font-size: 12px; color: var(--idmp-muted);">
+                                    <span class="glyphicon glyphicon-info-sign" style="color: var(--idmp-secondary);"></span>
+                                    {{ medicamento.requiere_receta }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUMNA DERECHA: Organización, Empaques, Documentos -->
+            <div class="col-lg-3 col-md-12">
+                
+                <!-- Titular del Registro -->
+                <div class="idmp-card">
+                    <div class="idmp-card-header idmp-card-header-gold">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">🏢</span>
+                        <h3 class="idmp-card-title">Titular del Registro</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        <div style="text-align: center; margin-bottom: 20px;">
+                            <div style="width: 64px; height: 64px; background: linear-gradient(135deg, var(--idmp-secondary), #d4a84b); border-radius: 16px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 28px;">
+                                🏢
+                            </div>
+                            <h4 style="margin: 0 0 8px 0; color: var(--idmp-primary); font-size: 16px; font-weight: 600;">
+                                {{ medicamento.laboratorio|default:"N/D" }}
+                            </h4>
+                            {% if medicamento.codigo_organizacion %}
+                            <p style="margin: 0; font-size: 12px; color: var(--idmp-muted); font-family: monospace;">
+                                {{ medicamento.codigo_organizacion }}
+                            </p>
+                            {% endif %}
+                            {% if medicamento.forma_legal %}
+                            <span class="idmp-badge idmp-badge-info" style="margin-top: 8px; font-size: 10px;">
+                                {{ medicamento.forma_legal }}
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Dirección estructurada -->
+                        {% if medicamento.direccion_calle_1 or medicamento.ciudad %}
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--idmp-border);">
+                            <div class="info-label" style="margin-bottom: 10px;">
+                                <span class="glyphicon glyphicon-map-marker"></span> Domicilio Fiscal
+                            </div>
+                            <address style="font-size: 13px; color: var(--idmp-text); line-height: 1.6; margin-bottom: 0; font-style: normal;">
+                                {% if medicamento.direccion_calle_1 %}{{ medicamento.direccion_calle_1 }}<br>{% endif %}
+                                {% if medicamento.direccion_calle_2 %}{{ medicamento.direccion_calle_2 }}<br>{% endif %}
+                                {% if medicamento.ciudad %}{{ medicamento.ciudad }}{% endif %}{% if medicamento.estado %}, {{ medicamento.estado }}{% endif %}
+                                {% if medicamento.codigo_postal %}<br>C.P. {{ medicamento.codigo_postal }}{% endif %}
+                                <br>{{ medicamento.pais_laboratorio|default:"México" }}
+                            </address>
+                        </div>
+                        {% endif %}
+
+                        <!-- Contacto -->
+                        {% if medicamento.telefono or medicamento.correo or medicamento.sitio_web %}
+                        <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--idmp-border);">
+                            {% if medicamento.telefono %}
+                            <div style="margin-bottom: 8px; font-size: 13px;">
+                                <span class="glyphicon glyphicon-earphone" style="color: var(--idmp-secondary); margin-right: 8px;"></span>
+                                {{ medicamento.telefono }}
+                            </div>
+                            {% endif %}
+                            {% if medicamento.correo %}
+                            <div style="margin-bottom: 8px; font-size: 13px;">
+                                <span class="glyphicon glyphicon-envelope" style="color: var(--idmp-secondary); margin-right: 8px;"></span>
+                                <a href="mailto:{{ medicamento.correo }}" style="color: var(--idmp-text);">{{ medicamento.correo }}</a>
+                            </div>
+                            {% endif %}
+                            {% if medicamento.sitio_web %}
+                            <div style="font-size: 13px;">
+                                <span class="glyphicon glyphicon-globe" style="color: var(--idmp-secondary); margin-right: 8px;"></span>
+                                <a href="{{ medicamento.sitio_web }}" target="_blank" rel="noopener" style="color: var(--idmp-primary);">
+                                    Sitio web
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Productos Empaquetados (PCID) - NUEVO -->
+                {% if medicamento.empaques_completos or medicamento.resumen_empaques %}
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">📦</span>
+                        <h3 class="idmp-card-title">Empaques (PCID)</h3>
+                    </div>
+                    <div class="idmp-card-body" style="padding: 0;">
+                        <!-- Resumen de empaques -->
+                        {% if medicamento.resumen_empaques %}
+                        <table class="table" style="margin: 0; font-size: 13px;">
+                            <thead style="background: rgba(19, 50, 43, 0.04);">
+                                <tr>
+                                    <th style="padding: 12px; font-weight: 600; color: var(--idmp-primary); border: none;">ID</th>
+                                    <th style="padding: 12px; font-weight: 600; color: var(--idmp-primary); border: none;">Contenido</th>
+                                    <th style="padding: 12px; font-weight: 600; color: var(--idmp-primary); border: none; text-align: center;">Cant.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emp in medicamento.resumen_empaques|slice:":3" %}
+                                <tr>
+                                    <td style="padding: 12px; font-family: monospace; font-size: 11px; color: var(--idmp-muted); border-color: var(--idmp-border);">
+                                        {{ emp.id_empaque|truncatechars:15 }}
+                                    </td>
+                                    <td style="padding: 12px; color: var(--idmp-text); border-color: var(--idmp-border);">
+                                        {{ emp.contenedor|truncatechars:25 }}
+                                    </td>
+                                    <td style="padding: 12px; text-align: center; border-color: var(--idmp-border);">
+                                        <span class="idmp-badge idmp-badge-primary" style="font-size: 10px; padding: 3px 8px;">
+                                            {{ emp.cantidad }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        {% endif %}
+
+                        <!-- Detalle de empaques -->
+                        {% if medicamento.empaques_completos %}
+                        <div style="padding: 16px;">
+                            {% for emp in medicamento.empaques_completos|slice:":2" %}
+                            <div style="padding: 16px; background: rgba(19, 50, 43, 0.02); border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--idmp-border);">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                                    <span style="font-family: monospace; font-size: 11px; color: var(--idmp-muted);">
+                                        {{ emp.id_empaque|truncatechars:20 }}
+                                    </span>
+                                    <span class="idmp-badge {% if emp.estatus_empaque == 'ACTIVE' %}idmp-badge-success{% else %}idmp-badge-info{% endif %}" style="font-size: 10px;">
+                                        {{ emp.estatus_empaque|default:"ACTIVE" }}
+                                    </span>
+                                </div>
+                                <div style="font-weight: 600; color: var(--idmp-text); margin-bottom: 8px; font-size: 14px;">
+                                    {{ emp.contenedor|default:"Empaque estándar" }}
+                                </div>
+                                {% if emp.material_empaque %}
+                                <div style="font-size: 12px; color: var(--idmp-muted); margin-bottom: 8px;">
+                                    Material: {{ emp.material_empaque }}
+                                </div>
+                                {% endif %}
+                                {% if emp.descripcion_componente %}
+                                <span class="idmp-badge idmp-badge-info" style="font-size: 10px;">
+                                    {{ emp.descripcion_componente }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Documentos Regulatorios (NUEVO) -->
+                {% if medicamento.documentos %}
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">📄</span>
+                        <h3 class="idmp-card-title">Documentos Regulatorios</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        {% for doc in medicamento.documentos %}
+                            {% if doc.tipo_documento == 'PROSPECTO' or doc.categoria_documento == 'REGULATORIO' %}
+                            <a href="{{ doc.ruta_almacenamiento|default:'#' }}" class="doc-card" target="_blank">
+                                <div class="doc-icon">
+                                    <span class="glyphicon glyphicon-file"></span>
+                                </div>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600; color: var(--idmp-text); font-size: 14px; margin-bottom: 4px;">
+                                        {{ doc.descripcion_tipo|default:"Documento" }}
+                                    </div>
+                                    <div style="font-size: 12px; color: var(--idmp-muted);">
+                                        v{{ doc.version|default:"1.0" }} • {{ doc.idioma|default:"ES" }}
+                                    </div>
+                                </div>
+                                <span class="glyphicon glyphicon-download-alt" style="color: var(--idmp-secondary);"></span>
+                            </a>
+                            {% endif %}
+                        {% empty %}
+                        <div style="text-align: center; color: var(--idmp-muted); padding: 20px;">
+                            No hay documentos disponibles
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Control de Cambios / Auditoría (NUEVO) -->
+                {% if medicamento.control_cambios %}
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">🔍</span>
+                        <h3 class="idmp-card-title">Control y Versiones</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        <!-- Versión actual -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(19, 50, 43, 0.04); border-radius: 10px; margin-bottom: 16px;">
+                            <div>
+                                <div style="font-size: 11px; color: var(--idmp-muted);">Versión del Registro</div>
+                                <div style="font-size: 18px; font-weight: 700; color: var(--idmp-primary);">
+                                    v{{ medicamento.control_cambios.version_registro.version_registro|default:"1.0" }}
+                                </div>
+                            </div>
+                            <span class="status-pulse active"></span>
+                        </div>
+
+                        <!-- Historial reciente -->
+                        {% if medicamento.control_cambios.historial %}
+                        <div class="change-timeline">
+                            {% for cambio in medicamento.control_cambios.historial|slice:":3" %}
+                            <div class="change-item">
+                                <div style="font-size: 12px; font-weight: 600; color: var(--idmp-text);">
+                                    {{ cambio.operacion|default:"MODIFICACIÓN" }}
+                                </div>
+                                <div style="font-size: 11px; color: var(--idmp-muted); margin-bottom: 4px;">
+                                    {{ cambio.tabla|default:"-" }} • {{ cambio.fecha_cambio|date:"d/m/Y H:i"|default:"N/D" }}
+                                </div>
+                                {% if cambio.campos_cambiados %}
+                                <div style="font-size: 10px; color: var(--idmp-secondary); font-family: monospace;">
+                                    {{ cambio.campos_cambiados|truncatechars:40 }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--idmp-border); text-align: center;">
+                            <span style="font-size: 11px; color: var(--idmp-muted);">
+                                Sistema: IDMP-COFEPRIS v2.0
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Lotes (si existe) -->
+                {% if medicamento.lotes_activos %}
+                <div class="idmp-card">
+                    <div class="idmp-card-header">
+                        <span style="color: var(--idmp-secondary); font-size: 18px;">🏷️</span>
+                        <h3 class="idmp-card-title">Trazabilidad de Lotes</h3>
+                    </div>
+                    <div class="idmp-card-body">
+                        {% for lote in medicamento.lotes_activos|slice:":1" %}
+                        <div style="text-align: center; margin-bottom: 16px;">
+                            <div style="font-size: 11px; color: var(--idmp-muted); margin-bottom: 8px;">Lote Activo</div>
+                            <div style="font-size: 24px; font-weight: 700; color: var(--idmp-primary); font-family: monospace; background: rgba(188, 149, 92, 0.1); padding: 12px 20px; border-radius: 10px; border: 2px solid rgba(188, 149, 92, 0.3); display: inline-block;">
+                                {{ lote.numero_lote }}
+                            </div>
+                        </div>
+                        
+                        <div class="info-grid">
+                            <div class="info-item" style="text-align: center;">
+                                <div class="info-label">Fabricación</div>
+                                <div class="info-value" style="font-size: 13px;">
+                                    {{ lote.fecha_fabricacion|date:"d/m/Y"|default:"N/D" }}
+                                </div>
+                            </div>
+                            <div class="info-item" style="text-align: center;">
+                                <div class="info-label">Caducidad</div>
+                                <div class="info-value" style="font-size: 13px; color: {% if lote.fecha_caducidad|date:'Y-m-d' < hoy %}var(--idmp-danger){% else %}var(--idmp-success){% endif %};">
+                                    {{ lote.fecha_caducidad|date:"d/m/Y"|default:"N/D" }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if lote.tamano_lote %}
+                        <div style="margin-top: 12px; text-align: center; font-size: 12px; color: var(--idmp-muted);">
+                            Tamaño de lote: {{ lote.tamano_lote|intcomma }} unidades
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="row" style="margin-top: 32px; margin-bottom: 40px;">
+            <div class="col-md-12 text-center">
+                <a href="{% url 'buscar' %}" class="btn btn-default btn-lg" style="border-radius: 12px; padding: 14px 32px; margin-right: 12px; border: 2px solid var(--idmp-border); color: var(--idmp-text); font-weight: 500;">
+                    <span class="glyphicon glyphicon-arrow-left"></span> Volver a resultados
+                </a>
+                <button onclick="window.print()" class="btn btn-lg" style="background: var(--idmp-primary); color: white; border: none; border-radius: 12px; padding: 14px 32px; font-weight: 500; margin-right: 12px;">
+                    <span class="glyphicon glyphicon-print"></span> Imprimir Ficha Técnica
+                </button>
+                {% if medicamento.documentos %}
+                <a href="{{ medicamento.documentos.0.ruta_almacenamiento|default:'#' }}" class="btn btn-lg" style="background: var(--idmp-secondary); color: white; border: none; border-radius: 12px; padding: 14px 32px; font-weight: 500;" target="_blank">
+                    <span class="glyphicon glyphicon-download-alt"></span> Descargar Prospecto
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Toggle para mostrar más ingredientes
+    function toggleIngredients() {
+        const more = document.getElementById('more-ingredients');
+        const btn = event.target.closest('button');
+        if (more.style.display === 'none') {
+            more.style.display = 'block';
+            btn.innerHTML = '<span class="glyphicon glyphicon-chevron-up"></span> Ver menos';
+        } else {
+            more.style.display = 'none';
+            btn.innerHTML = '<span class="glyphicon glyphicon-chevron-down"></span> Ver ' + ({{ medicamento.composicion_completa|length|default:0 }} - 5) + ' ingredientes más';
+        }
+    }
+    
+    // Animación de entrada para cards
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.idmp-card');
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 100);
+        });
+    });
+</script>
+{% endblock %}
